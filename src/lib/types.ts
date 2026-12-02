@@ -14,6 +14,14 @@ export interface Certification {
   notes?: string;
 }
 
+export interface Registration {
+  name: string;
+  email: string;
+  role: string;
+  residence: string;
+  registeredAt: string;
+}
+
 export interface CEUEvent {
   id: string;
   month: string;
@@ -29,6 +37,8 @@ export interface CEUEvent {
   zoomLink?: string;
   zoomPasscode?: string;
   registrationLink?: string;
+  registrationEmail?: string;
+  registrations?: Registration[];
   certification: Certification;
   audience?: string;
   highlights?: string[];
