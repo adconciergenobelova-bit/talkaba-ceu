@@ -1,48 +1,46 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
-import { Menu, X, Calendar, ShieldCheck, Sparkles } from 'lucide-react';
+import { Menu, X, ShieldCheck } from 'lucide-react';
+
+const navLinks = [
+  { href: '#home', label: 'Home' },
+  { href: '#featured', label: 'Featured event' },
+  { href: '#schedule', label: 'Monthly schedule' },
+  { href: '#hosts', label: 'Hosts & mission' },
+  { href: '#posters', label: 'Posters' },
+  { href: '#ceu-pricing', label: 'CEU fees' },
+  { href: '#register', label: 'Register' },
+];
 
 export default function Navbar() {
-  const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const drawerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 20);
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  const toggleDrawer = () => {
+    const open = !menuOpen;
+    setMenuOpen(open);
+    if (open) {
+      // Move focus to the first drawer link when it opens
+      setTimeout(() => drawerRef.current?.querySelector('a')?.focus(), 0);
+    }
+  };
 
-  const navLinks = [
-    { href: '#home', label: 'Home' },
-    { href: '#featured', label: 'Featured Event' },
-    { href: '#schedule', label: 'Monthly Schedule' },
-    { href: '#hosts', label: 'Hosts & Mission' },
-    { href: '#posters', label: 'Posters' },
-    { href: '#ceu-pricing', label: 'CEU Fees' },
-    { href: '#register', label: 'Register' },
-  ];
+  const closeDrawer = () => setMenuOpen(false);
 
   return (
-    <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        scrolled ? 'glass-nav shadow-md py-2.5' : 'bg-transparent py-4'
-      }`}
-    >
+    <header className="fixed top-0 left-0 right-0 z-50 bg-[var(--color-surface)] border-b border-b-[var(--color-border)]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between">
-          {/* Brand Logo */}
-          <Link href="#home" className="flex items-center gap-3 group">
-            <div
-              className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-all duration-300 shadow-md ${
-                scrolled
-                  ? 'bg-gradient-to-br from-teal-700 to-cyan-600 text-white shadow-teal-900/10'
-                  : 'bg-white/15 backdrop-blur-md border border-white/30 text-white'
-              }`}
-            >
-              {/* Custom TalkABA speech-bubble / brain glyph */}
-              <svg viewBox="0 0 40 40" className="w-6 h-6 fill-none stroke-current stroke-2">
+        <div className="flex items-center justify-between h-16">
+          {/* Brand */}
+          <Link href="#home" className="flex items-center gap-4">
+            <div className="flex items-center justify-center w-10 h-10 rounded-[var(--radius-md)] bg-[var(--color-brand)]">
+              <svg
+                viewBox="0 0 40 40"
+                className="w-5 h-5 fill-none stroke-[var(--color-surface)] stroke-2"
+                aria-hidden="true"
+              >
                 <rect x="5" y="6" width="30" height="22" rx="6" />
                 <path d="M12 28 L10 34 L18 28 Z" fill="currentColor" />
                 <circle cx="15" cy="17" r="2" fill="currentColor" />
@@ -50,133 +48,107 @@ export default function Navbar() {
                 <circle cx="25" cy="17" r="2" fill="currentColor" />
               </svg>
             </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span
-                  className={`font-extrabold tracking-tight text-lg transition-colors ${
-                    scrolled ? 'text-teal-900' : 'text-white'
-                  }`}
-                >
-                  TALKABA
-                </span>
-                <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-teal-500/20 text-teal-300 border border-teal-400/30">
-                  CEU
-                </span>
-              </div>
-              <span
-                className={`block text-xs font-medium tracking-wide transition-colors ${
-                  scrolled ? 'text-teal-700' : 'text-teal-100'
-                }`}
-              >
+            <div className="flex flex-col leading-none">
+              <span className="font-display text-[var(--text-2xl)] font-bold text-[var(--color-inverse)] tracking-tight">
+                TalkABA
+              </span>
+              <span className="text-[var(--text-label)] text-[var(--color-muted)] tracking-[0.08em]">
                 with Nene and Helen
               </span>
             </div>
           </Link>
 
-          {/* Desktop Nav */}
-          <nav className="hidden lg:flex items-center gap-1 bg-white/5 backdrop-blur-md px-3 py-1.5 rounded-full border border-white/15 shadow-sm">
+          {/* Desktop navigation */}
+          <nav className="hidden lg:flex items-center gap-8">
             {navLinks.map((link) => (
               <a
                 key={link.href}
                 href={link.href}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold tracking-wide transition-all duration-200 ${
-                  scrolled
-                    ? 'text-slate-700 hover:text-teal-800 hover:bg-teal-50'
-                    : 'text-white/90 hover:text-white hover:bg-white/20'
-                }`}
+                className="text-[var(--text-sm)] font-medium text-[var(--color-text)] focus-ring hover:text-[var(--color-brand)] transition-colors"
               >
                 {link.label}
               </a>
             ))}
           </nav>
 
-          {/* Action CTAs */}
-          <div className="hidden sm:flex items-center gap-2.5">
+          {/* Actions */}
+          <div className="hidden sm:flex items-center gap-4">
             <Link
               href="/admin"
-              className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl transition-all ${
-                scrolled
-                  ? 'text-slate-600 hover:text-teal-800 hover:bg-slate-100'
-                  : 'text-white/80 hover:text-white hover:bg-white/10'
-              }`}
-              title="Admin: Upload monthly posters & manage events"
+              className="text-[var(--text-sm)] font-medium text-[var(--color-muted)] focus-ring hover:text-[var(--color-brand)] transition-colors flex items-center gap-2"
+              title="Admin: Upload monthly posters &amp; manage events"
             >
-              <ShieldCheck size={14} className="text-teal-400" />
+              <ShieldCheck size={20} />
               <span>Admin / Upload</span>
             </Link>
-
             <a
               href="https://tinyurl.com/talkABAregForm"
               target="_blank"
               rel="noopener noreferrer"
-              className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all duration-200 shadow-md ${
-                scrolled
-                  ? 'bg-gradient-to-r from-teal-700 to-cyan-600 text-white hover:from-teal-800 hover:to-cyan-700 hover:shadow-teal-900/20'
-                  : 'bg-white text-teal-800 hover:bg-teal-50 hover:shadow-lg'
-              }`}
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-[var(--radius-md)] bg-[var(--color-brand)] text-[var(--color-surface)] text-[var(--text-sm)] font-semibold focus-ring hover:bg-[var(--color-brand-hover)] transition-colors"
             >
-              <Sparkles size={14} />
               Register Free
             </a>
           </div>
 
-          {/* Mobile Menu Button */}
+          {/* Mobile menu toggle */}
           <div className="flex items-center gap-2 lg:hidden">
             <Link
               href="/admin"
-              className={`p-2 rounded-xl text-xs font-medium ${
-                scrolled ? 'text-slate-700 hover:bg-slate-100' : 'text-white hover:bg-white/15'
-              }`}
+              className="p-2.5 rounded-[var(--radius-md)] text-[var(--color-muted)] focus-ring hover:bg-[var(--color-base)] hover:text-[var(--color-brand)] transition-colors"
               title="Admin"
+              aria-label="Admin"
             >
-              <ShieldCheck size={18} />
+              <ShieldCheck size={20} />
             </Link>
-
             <button
-              onClick={() => setMenuOpen(!menuOpen)}
-              className={`p-2 rounded-xl transition-colors ${
-                scrolled ? 'text-slate-800 hover:bg-slate-100' : 'text-white hover:bg-white/15'
-              }`}
+              onClick={toggleDrawer}
+              className="p-2.5 rounded-[var(--radius-md)] text-[var(--color-text)] focus-ring hover:bg-[var(--color-base)] transition-colors"
               aria-label="Toggle navigation menu"
+              aria-expanded={menuOpen}
             >
-              {menuOpen ? <X size={22} /> : <Menu size={22} />}
+              {menuOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
           </div>
         </div>
       </div>
 
-      {/* Mobile Drawer */}
+      {/* Mobile drawer — drop-down below the header (not a slide-from-top) */}
       {menuOpen && (
-        <div className="lg:hidden glass-nav border-t border-slate-100 px-4 pt-3 pb-6 mt-2 shadow-2xl animate-in slide-in-from-top-2">
-          <div className="flex flex-col gap-1">
-            {navLinks.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                onClick={() => setMenuOpen(false)}
-                className="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-800 hover:bg-teal-50 hover:text-teal-800 transition-colors"
+        <div
+          ref={drawerRef}
+          className="fixed top-16 left-0 right-0 z-50 bg-[var(--color-surface)] border-b border-b-[var(--color-border)]"
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <nav className="flex flex-col gap-1">
+              {navLinks.map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  onClick={closeDrawer}
+                  className="block px-4 py-3 rounded-[var(--radius-md)] text-[var(--text-base)] text-[var(--color-text)] focus-ring hover:bg-[var(--color-base)] hover:text-[var(--color-brand)] transition-colors"
+                >
+                  {link.label}
+                </a>
+              ))}
+            </nav>
+            <div className="mt-6 flex flex-col gap-3">
+              <Link
+                href="/admin"
+                onClick={closeDrawer}
+                className="block px-4 py-3 rounded-[var(--radius-md)] text-[var(--text-base)] text-[var(--color-muted)] focus-ring hover:bg-[var(--color-base)] hover:text-[var(--color-brand)] transition-colors"
               >
-                {link.label}
-              </a>
-            ))}
-            <div className="pt-3 border-t border-slate-100 flex flex-col gap-2 mt-2">
+                Admin / Upload
+              </Link>
               <a
                 href="https://tinyurl.com/talkABAregForm"
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={() => setMenuOpen(false)}
-                className="w-full text-center py-3 rounded-xl bg-gradient-to-r from-teal-700 to-cyan-600 text-white font-bold text-sm shadow-md"
+                onClick={closeDrawer}
+                className="block px-5 py-3 rounded-[var(--radius-md)] bg-[var(--color-brand)] text-[var(--color-surface)] text-[var(--text-base)] font-semibold focus-ring hover:bg-[var(--color-brand-hover)] transition-colors text-center"
               >
-                Register Free (Compulsory)
+                Register Free
               </a>
-              <Link
-                href="/admin"
-                onClick={() => setMenuOpen(false)}
-                className="w-full text-center py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5"
-              >
-                <ShieldCheck size={14} />
-                Admin: Upload Monthly Posters &amp; Events
-              </Link>
             </div>
           </div>
         </div>
