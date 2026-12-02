@@ -1,75 +1,107 @@
 @import "tailwindcss";
 
 :root {
-  --teal-primary: #006978;
-  --teal-secondary: #00acc1;
-  --rose-primary: #880e4f;
-  --rose-secondary: #c2185b;
-  --gold-accent: #c9a84c;
+  /* ── Color ── */
+  --color-base: #f5f4f0;       /* off-white page base (tinted, not pure #fff) */
+  --color-surface: #ffffff;    /* card/surface white */
+  --color-inverse: #1e1d19;    /* tinted near-black for headings (not pure #000) */
+  --color-text: #37352e;       /* body text */
+  --color-muted: #7a786f;      /* muted / caption text */
+  --color-brand: #006978;      /* teal — primary brand, buttons, focus rings */
+  --color-brand-hover: #004f5a; /* button hover state */
+  --color-accent: #c9a84c;     /* warm gold — accent only, small uses */
+  --color-border: #dcdad3;     /* tinted neutral border */
+  --color-border-focus: #006978; /* focus ring color */
+  --color-error: #880e4f;      /* form error text / border */
+  --color-success: #15803d;    /* success states */
+
+  /* ── Type ── */
+  --font-display: "Playfair Display", serif;
+  --font-body: Inter, system-ui, sans-serif;
+
+  /* Type scale (16px base, major third 1.25) */
+  --text-label: 0.8rem / 1.25;   /* captions, small labels */
+  --text-sm: 1rem / 1.5;         /* small body */
+  --text-base: 1.25rem / 1.6;    /* body default */
+  --text-lg: 1.56rem / 1.5;      /* lead-ins */
+  --text-xl: 1.95rem / 1.4;      /* section subheads */
+  --text-2xl: 2.44rem / 1.3;     /* section headings */
+  --text-3xl: 3.05rem / 1.2;     /* hero headline */
+  --text-4xl: 3.81rem / 1.1;     /* extra-large display */
+
+  /* ── Layout / spacing ── */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+
+  /* ── Component tokens ── */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 24px;
+  --radius-full: 9999px;
+
+  --border-width: 1px;
+
+  /* Focus ring: 2px brand color with 2px offset */
+  --focus-ring-color: var(--color-border-focus);
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+
+  /* ── Motion ── */
+  --motion-fast: 150ms;
+  --motion-base: 200ms;
+  --motion-slow: 250ms;
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 html {
   scroll-behavior: smooth;
+  /* Base typography defaults use the off-white base + tinted near-black text */
+  background-color: var(--color-base);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
 }
 
-/* Custom gradients */
-.gradient-teal {
-  background: linear-gradient(135deg, #004d5a 0%, #006978 40%, #00acc1 85%, #26c6da 100%);
+/* ── Utility classes ── */
+
+.focus-ring {
+  outline: none;
+}
+.focus-ring:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
 }
 
-.gradient-rose {
-  background: linear-gradient(135deg, #560027 0%, #880e4f 45%, #c2185b 80%, #ad1457 100%);
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
 }
 
-.hero-gradient {
-  background: linear-gradient(135deg, #00363f 0%, #005a67 35%, #00838f 70%, #00acc1 100%);
-}
-
-.glass-card {
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-
-.glass-nav {
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-bottom: 1px solid rgba(0, 105, 120, 0.12);
-}
-
-.glass-dark {
-  background: rgba(0, 40, 48, 0.7);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-}
-
-/* Animations */
-@keyframes float {
-  0%, 100% {
-    transform: translateY(0px);
+/* Reduced motion: disable non-essential animations */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
-  50% {
-    transform: translateY(-8px);
-  }
-}
-
-.float-slow {
-  animation: float 5s ease-in-out infinite;
-}
-
-@keyframes pulseGlow {
-  0%, 100% {
-    opacity: 0.5;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.85;
-    transform: scale(1.05);
-  }
-}
-
-.pulse-glow {
-  animation: pulseGlow 4s ease-in-out infinite;
 }
