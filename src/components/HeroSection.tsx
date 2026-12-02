@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
-import { Calendar, Clock, Video, ExternalLink, Eye, Copy } from 'lucide-react';
+import { Calendar, Clock, Video, Eye } from 'lucide-react';
 import type { CEUEvent } from '@/lib/types';
 import { fallbackEvents, getActiveUpcomingEvent, parseEventDate } from '@/lib/events';
 
@@ -17,7 +17,6 @@ export default function HeroSection({ onOpenPosterModal, event }: HeroProps) {
   const [activeEvent, setActiveEvent] = useState<CEUEvent>(
     event || getActiveUpcomingEvent(fallbackEvents)
   );
-  const [copied, setCopied] = useState(false);
   const [timeLeft, setTimeLeft] = useState({
     days: 0,
     hours: 0,
@@ -80,13 +79,6 @@ export default function HeroSection({ onOpenPosterModal, event }: HeroProps) {
     const interval = setInterval(calculateCountdown, 1000);
     return () => clearInterval(interval);
   }, [activeEvent]);
-
-  const passcode = activeEvent.zoomPasscode || 'TalkABA';
-  const copyPasscode = () => {
-    navigator.clipboard.writeText(passcode);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
 
   const pad = (n: number) => String(n).padStart(2, '0');
   const posterPath = activeEvent.poster || '/posters/november-2026.jpg';
@@ -190,22 +182,17 @@ export default function HeroSection({ onOpenPosterModal, event }: HeroProps) {
             {/* Primary Action Buttons */}
             <div className="flex flex-col sm:flex-row items-center gap-3 mb-8">
               <a
-                href={activeEvent.registrationLink || 'https://tinyurl.com/talkABAregForm'}
-                target="_blank"
-                rel="noopener noreferrer"
+                href="#register"
                 className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-[var(--radius-md)] bg-[var(--color-brand)] text-[var(--color-surface)] text-[var(--text-sm)] font-semibold focus-ring hover:bg-[var(--color-brand-hover)] transition-colors"
               >
                 Register for free CEU
-                <ExternalLink size={ICON_SIZE} />
               </a>
               <a
-                href={activeEvent.zoomLink || 'https://tinyurl.com/JoinCEUEvent'}
-                target="_blank"
-                rel="noopener noreferrer"
+                href="#register"
                 className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-[var(--radius-md)] border border-[var(--color-border)] text-[var(--text-sm)] font-semibold text-[var(--color-text)] focus-ring hover:bg-[var(--color-base)] transition-colors"
               >
                 <Video size={ICON_SIZE} />
-                Join Zoom session
+                Register to Get Zoom Access
               </a>
               <button
                 onClick={() =>

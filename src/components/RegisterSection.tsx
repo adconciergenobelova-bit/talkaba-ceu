@@ -2,15 +2,14 @@
 
 import { useState } from 'react';
 import {
-  ExternalLink,
   CheckCircle2,
   Users,
   Video,
-  FileCheck,
   Sparkles,
-  ArrowRight,
   Send,
 } from 'lucide-react';
+
+type RegStatus = 'idle' | 'submitting' | 'success' | 'error';
 
 export default function RegisterSection() {
   const [formData, setFormData] = useState({
@@ -20,16 +19,45 @@ export default function RegisterSection() {
     residence: 'Nigeria',
     wantsCEU: 'yes',
   });
-  const [submitted, setSubmitted] = useState(false);
+  const [regStatus, setRegStatus] = useState<RegStatus>('idle');
+  const [regError, setRegError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const isRegistered = regStatus === 'success';
+  const isSubmitting = regStatus === 'submitting';
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
+    setRegStatus('submitting');
+    setRegError(null);
+
+    try {
+      const res = await fetch('/api/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          eventId: 'dec-2026',
+          name: formData.fullName,
+          email: formData.email,
+          role: formData.role,
+          residence: formData.residence,
+        }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.message || 'Registration failed');
+      }
+
+      setRegStatus('success');
+    } catch (err) {
+      setRegError(err instanceof Error ? err.message : 'Registration failed');
+      setRegStatus('idle');
+    }
   };
 
   return (
     <section id="register" className="py-24 bg-gradient-to-b from-slate-50 to-white relative">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+  <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-3xl mx-auto mb-16">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-100 text-teal-800 text-xs font-bold uppercase tracking-wider mb-3">
             <Sparkles size={14} className="text-teal-600" />
@@ -45,137 +73,144 @@ export default function RegisterSection() {
         </div>
 
         <div className="grid lg:grid-cols-12 gap-10 items-start max-w-6xl mx-auto">
-          {/* Left Column: Quick Form or Direct TinyURL */}
+          {/* Left Column: Registration Form */}
           <div className="lg:col-span-7 rounded-3xl bg-white border border-slate-200 p-6 sm:p-10 shadow-lg">
-            {!submitted ? (
+            {regStatus !== 'success' ? (
               <form onSubmit={handleSubmit} className="space-y-5">
-                <div className="border-b border-slate-100 pb-4 mb-2">
-                  <h3 className="text-xl font-black text-slate-900">Reserve Your Spot</h3>
-                  <p className="text-xs text-slate-500 mt-1">
-                    Fill out your basic details or jump directly to the official Google Form.
-                  </p>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                    Full Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.fullName}
-                    onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                    placeholder="e.g. Dr. Jane Doe"
-                    className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600 text-sm"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                    Email Address *
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    placeholder="name@example.com"
-                    className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600 text-sm"
-                  />
-                </div>
-
-                <div className="grid sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                      Your Primary Role
-                    </label>
-                    <select
-                      value={formData.role}
-                      onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-                      className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600 text-sm bg-white"
-                    >
-                      <option>ABA Professional / BCBA / IBA</option>
-                      <option>Behavior Technician / RBT</option>
-                      <option>Educator / Special Ed Teacher</option>
-                      <option>Parent / Family Caregiver</option>
-                      <option>Psychologist / Speech / OT</option>
-                      <option>Student / Other</option>
-                    </select>
+                {regStatus === 'submitting' ? (
+                  <div className="flex items-center gap-3 py-2">
+                    <span className="text-sm text-slate-600">Processing your registration...</span>
+                    <div className="h-3 w-3 rounded-full border-2 border-teal-600 border-t-transparent animate-spin" />
                   </div>
+                ) : (
+                  <>
+                    <div className="border-b border-slate-100 pb-4 mb-2">
+                      <h3 className="text-xl font-black text-slate-900">Reserve Your Spot</h3>
+                      <p className="text-xs text-slate-500 mt-1">
+                        Fill out your details to reserve your seat and receive Zoom access credentials.
+                      </p>
+                    </div>
 
-                  <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                      Residence
-                    </label>
-                    <select
-                      value={formData.residence}
-                      onChange={(e) => setFormData({ ...formData, residence: e.target.value })}
-                      className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600 text-sm bg-white"
-                    >
-                      <option>Nigeria (Resident)</option>
-                      <option>Outside Nigeria (International)</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                    Will you require an official CEU Certificate?
-                  </label>
-                  <div className="grid grid-cols-2 gap-3 text-xs">
-                    <label
-                      className={`p-3 rounded-xl border flex items-center gap-2 cursor-pointer transition-all ${
-                        formData.wantsCEU === 'yes'
-                          ? 'border-teal-600 bg-teal-50 text-teal-900 font-bold'
-                          : 'border-slate-200 text-slate-600'
-                      }`}
-                    >
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                        Full Name *
+                      </label>
                       <input
-                        type="radio"
-                        name="ceu"
-                        checked={formData.wantsCEU === 'yes'}
-                        onChange={() => setFormData({ ...formData, wantsCEU: 'yes' })}
-                        className="text-teal-600"
+                        type="text"
+                        required
+                        value={formData.fullName}
+                        onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                        placeholder="e.g. Dr. Jane Doe"
+                        className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600 text-sm"
                       />
-                      <span>Yes (₦3,500 / $5)</span>
-                    </label>
-                    <label
-                      className={`p-3 rounded-xl border flex items-center gap-2 cursor-pointer transition-all ${
-                        formData.wantsCEU === 'no'
-                          ? 'border-teal-600 bg-teal-50 text-teal-900 font-bold'
-                          : 'border-slate-200 text-slate-600'
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="ceu"
-                        checked={formData.wantsCEU === 'no'}
-                        onChange={() => setFormData({ ...formData, wantsCEU: 'no' })}
-                        className="text-teal-600"
-                      />
-                      <span>No (Free Attendance Only)</span>
-                    </label>
-                  </div>
-                </div>
+                    </div>
 
-                <div className="pt-2 flex flex-col sm:flex-row gap-3">
-                  <button
-                    type="submit"
-                    className="flex-1 py-4 px-6 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs uppercase tracking-wider shadow-md transition-all flex items-center justify-center gap-2"
-                  >
-                    <Send size={15} />
-                    <span>Proceed &amp; Open Official Registration</span>
-                  </button>
-                  <a
-                    href="https://tinyurl.com/talkABAregForm"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="py-4 px-5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs text-center flex items-center justify-center gap-1.5"
-                  >
-                    <span>Direct Link</span>
-                    <ExternalLink size={14} />
-                  </a>
-                </div>
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                        Email Address *
+                      </label>
+                      <input
+                        type="email"
+                        required
+                        value={formData.email}
+                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                        placeholder="name@example.com"
+                        className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600 text-sm"
+                      />
+                    </div>
+
+                    <div className="grid sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                          Your Primary Role
+                        </label>
+                        <select
+                          value={formData.role}
+                          onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+                          className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600 text-sm bg-white"
+                        >
+                          <option>ABA Professional / BCBA / IBA</option>
+                          <option>Behavior Technician / RBT</option>
+                          <option>Educator / Special Ed Teacher</option>
+                          <option>Parent / Family Caregiver</option>
+                          <option>Psychologist / Speech / OT</option>
+                          <option>Student / Other</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                          Residence
+                        </label>
+                        <select
+                          value={formData.residence}
+                          onChange={(e) => setFormData({ ...formData, residence: e.target.value })}
+                          className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-600 text-sm bg-white"
+                        >
+                          <option>Nigeria (Resident)</option>
+                          <option>Outside Nigeria (International)</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                        Will you require an official CEU Certificate?
+                      </label>
+                      <div className="grid grid-cols-2 gap-3 text-xs">
+                        <label
+                          className={`p-3 rounded-xl border flex items-center gap-2 cursor-pointer transition-all ${
+                            formData.wantsCEU === 'yes'
+                              ? 'border-teal-600 bg-teal-50 text-teal-900 font-bold'
+                              : 'border-slate-200 text-slate-600'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="ceu"
+                            checked={formData.wantsCEU === 'yes'}
+                            onChange={() => setFormData({ ...formData, wantsCEU: 'yes' })}
+                            className="text-teal-600"
+                          />
+                          <span>Yes (₦3,500 / $5)</span>
+                        </label>
+                        <label
+                          className={`p-3 rounded-xl border flex items-center gap-2 cursor-pointer transition-all ${
+                            formData.wantsCEU === 'no'
+                              ? 'border-teal-600 bg-teal-50 text-teal-900 font-bold'
+                              : 'border-slate-200 text-slate-600'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="ceu"
+                            checked={formData.wantsCEU === 'no'}
+                            onChange={() => setFormData({ ...formData, wantsCEU: 'no' })}
+                            className="text-teal-600"
+                          />
+                          <span>No (Free Attendance Only)</span>
+                        </label>
+                      </div>
+                    </div>
+
+                    <div className="pt-2 flex flex-col sm:flex-row gap-3">
+                      <button
+                        type="submit"
+                        disabled={isSubmitting}
+                        className="flex-1 py-4 px-6 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs uppercase tracking-wider shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        <Send size={15} />
+                        <span>{isSubmitting ? 'Processing...' : 'Proceed &amp; Reserve Seat'}</span>
+                      </button>
+                    </div>
+
+                    {regError && (
+                      <div className="rounded-xl bg-red-50 border border-red-100 p-4 text-sm text-red-800">
+                        {regError}
+                      </div>
+                    )}
+                  </>
+                )}
               </form>
             ) : (
               <div className="text-center py-10 space-y-4">
@@ -184,22 +219,19 @@ export default function RegisterSection() {
                 </div>
                 <h3 className="text-2xl font-black text-slate-900">Thank You, {formData.fullName}!</h3>
                 <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
-                  Your seat interest has been logged. To complete official certification credentialing and
-                  access Zoom security verification, please complete the final step on the official form:
+                  Your registration has been recorded successfully. You will receive session access details via email.
                 </p>
-                <div className="pt-4">
-                  <a
-                    href="https://tinyurl.com/talkABAregForm"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-8 py-4 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm shadow-xl transition-all"
-                  >
-                    <span>Complete on Official Form (tinyurl.com/talkABAregForm)</span>
-                    <ExternalLink size={16} />
-                  </a>
-                </div>
                 <button
-                  onClick={() => setSubmitted(false)}
+                  onClick={() => {
+                    setRegStatus('idle');
+                    setFormData({
+                      fullName: '',
+                      email: '',
+                      role: 'ABA Professional / Therapist',
+                      residence: 'Nigeria',
+                      wantsCEU: 'yes',
+                    });
+                  }}
                   className="block mx-auto text-xs text-slate-400 hover:text-slate-600 pt-3"
                 >
                   ← Register another attendee
@@ -208,7 +240,7 @@ export default function RegisterSection() {
             )}
           </div>
 
-          {/* Right Column: Who Should Attend & Session Logistics */}
+          {/* Right Column: Session Logistics (gated behind registration) */}
           <div className="lg:col-span-5 space-y-6">
             {/* Who Should Attend */}
             <div className="rounded-3xl bg-white border border-slate-200 p-6 shadow-sm">
@@ -225,44 +257,49 @@ export default function RegisterSection() {
               </div>
             </div>
 
-            {/* Quick Session Logistics */}
+            {/* Live Zoom Logistics — gated */}
             <div className="rounded-3xl bg-white border border-slate-200 p-6 shadow-sm space-y-4">
               <h4 className="text-base font-bold text-slate-900 flex items-center gap-2">
                 <Video size={18} className="text-teal-600" />
-                Live Zoom Logistics
+                {isRegistered ? 'Zoom Logistics' : 'Access After Registration'}
               </h4>
 
               <div className="text-xs space-y-2.5 text-slate-600">
-                <div className="flex justify-between py-1.5 border-b border-slate-100">
-                  <span className="font-semibold text-slate-500">Platform:</span>
-                  <span className="font-bold text-slate-900">Zoom Webinar</span>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-slate-100">
-                  <span className="font-semibold text-slate-500">Zoom Link:</span>
-                  <a
-                    href="https://tinyurl.com/JoinCEUEvent"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-bold text-teal-700 hover:underline flex items-center gap-1"
-                  >
-                    tinyurl.com/JoinCEUEvent <ExternalLink size={11} />
-                  </a>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-slate-100">
-                  <span className="font-semibold text-slate-500">Passcode:</span>
-                  <span className="font-bold text-slate-900 font-mono bg-slate-100 px-2 py-0.5 rounded">
-                    TalkABA
-                  </span>
-                </div>
-                <div className="flex justify-between py-1.5">
-                  <span className="font-semibold text-slate-500">Timezone:</span>
-                  <span className="font-bold text-slate-900">7:00 PM Nigerian Time (WAT)</span>
-                </div>
+                {isRegistered ? (
+                  <>
+                    <div className="flex justify-between py-1.5 border-b border-slate-100">
+                      <span className="font-semibold text-slate-500">Platform:</span>
+                      <span className="font-bold text-slate-900">Zoom Webinar</span>
+                    </div>
+                    <div className="flex justify-between py-1.5 border-b border-slate-100">
+                      <span className="font-semibold text-slate-500">Zoom Link:</span>
+                      <span className="font-bold text-slate-900 font-mono text-teal-700">
+                        Provided upon successful registration
+                      </span>
+                    </div>
+                    <div className="flex justify-between py-1.5 border-b border-slate-100">
+                      <span className="font-semibold text-slate-500">Passcode:</span>
+                      <span className="font-bold text-slate-900 font-mono bg-slate-100 px-2 py-0.5 rounded">
+                        Provided upon successful registration
+                      </span>
+                    </div>
+                    <div className="flex justify-between py-1.5">
+                      <span className="font-semibold text-slate-500">Timezone:</span>
+                      <span className="font-bold text-slate-900">7:00 PM Nigerian Time (WAT)</span>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 text-center text-sm text-slate-600 italic">
+                      Complete the registration form above to view your Zoom credentials.
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           </div>
         </div>
-      </div>
+      </main>
     </section>
   );
 }
