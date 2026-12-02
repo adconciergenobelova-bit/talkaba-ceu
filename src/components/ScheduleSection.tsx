@@ -6,14 +6,9 @@ import {
   Calendar as CalendarIcon,
   Clock,
   Video,
-  Award,
-  Users,
   ExternalLink,
   Eye,
-  CheckCircle,
   CalendarPlus,
-  Lock,
-  ChevronRight,
 } from 'lucide-react';
 import type { CEUEvent } from '@/lib/types';
 import { fallbackEvents } from '@/lib/events';
@@ -22,30 +17,45 @@ interface Props {
   onOpenPosterModal?: (posterUrl: string, title: string) => void;
 }
 
+const FILTERS = [
+  { id: 'all', label: 'All episodes' },
+  { id: 'upcoming', label: 'Upcoming' },
+  { id: 'past', label: 'Past' },
+] as const;
+
+const ICON_SIZE = 14;
+
 export default function ScheduleSection({ onOpenPosterModal }: Props) {
   const [eventsList, setEventsList] = useState<CEUEvent[]>(fallbackEvents);
+  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'upcoming' | 'past'>('all');
-  const [loading, setLoading] = useState(false);
 
-  // Fetch updated events dynamically from API
+  // Fetch updated events dynamically from API (preserved: mount, cache no-store)
   useEffect(() => {
+    let cancelled = false;
     async function loadEvents() {
       try {
+        setLoading(true);
         const res = await fetch(`/api/events?t=${Date.now()}`, {
           cache: 'no-store',
-          headers: { 'Cache-Control': 'no-cache' },
+          headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate' },
         });
-        if (res.ok) {
+        if (!cancelled && res.ok) {
           const data = await res.json();
           if (data.success && Array.isArray(data.events) && data.events.length > 0) {
             setEventsList(data.events);
           }
         }
       } catch (err) {
-        console.log('Using fallback static events');
+        // Fall back to static data
+      } finally {
+        if (!cancelled) setLoading(false);
       }
     }
     loadEvents();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const filtered = eventsList.filter((event) => {
@@ -54,56 +64,57 @@ export default function ScheduleSection({ onOpenPosterModal }: Props) {
     return true;
   });
 
-  // Helper to generate Google Calendar link
-  const createGoogleCalendarLink = (event: CEUEvent) => {
-    const title = encodeURIComponent(`TalkABA CEU: ${event.title}`);
-    const details = encodeURIComponent(
-      `TalkABA with Nene and Helen\nPresenter: ${event.presenter.name} (${event.presenter.credentials})\nPlatform: ${event.platform}\nZoom: ${event.zoomLink || 'https://tinyurl.com/JoinCEUEvent'}\nPasscode: ${event.zoomPasscode || 'TalkABA'}\nRegistration: ${event.registrationLink || 'https://tinyurl.com/talkABAregForm'}`
-    );
-    const location = encodeURIComponent('Zoom (Online)');
-    
-    // Default to Nov 11, 2026 19:00 WAT (18:00 UTC)
-    let dates = '20261111T180000Z/20261111T200000Z';
-    if (event.id.includes('dec')) {
-      dates = '20261216T180000Z/20261216T200000Z';
-    }
+  const hasUpcoming = eventsList.some((e) => e.status === 'upcoming');
 
-    return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&details=${details}&location=${location}&dates=${dates}`;
-  };
+  // Skeleton row for the loading state
+  const SkeletonRow = () => (
+    <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 sm:p-8">
+      <div className="grid lg:grid-cols-12 gap-6 items-center">
+        <div className="lg:col-span-3 h-24 w-full">
+          <div className="h-8 w-32 rounded bg-[var(--color-border)] mb-2" />
+          <div className="h-16 w-full rounded-full bg-[var(--color-border)]" />
+        </div>
+        <div className="lg:col-span-6 space-y-4">
+          <div className="h-6 w-48 rounded bg-[var(--color-border)]" />
+          <div className="h-16 w-64 rounded-full bg-[var(--color-border)]" />
+          <div className="h-4 w-full rounded bg-[var(--color-border)]" />
+          <div className="h-4 w-3/4 rounded bg-[var(--color-border)]" />
+        </div>
+        <div className="lg:col-span-3 space-y-3">
+          <div className="h-8 w-full rounded bg-[var(--color-border)]" />
+          <div className="h-8 w-3/4 rounded bg-[var(--color-border)]" />
+          <div className="h-8 w-1/2 rounded bg-[var(--color-border)]" />
+          <div className="h-8 w-1/2 rounded bg-[var(--color-border)]" />
+        </div>
+      </div>
+    </div>
+  );
 
   return (
-    <section id="schedule" className="py-24 bg-slate-50 relative">
+    <section id="schedule" className="py-24 bg-[var(--color-base)]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-100/80 text-teal-800 text-xs font-bold uppercase tracking-wider mb-3">
-              <CalendarIcon size={14} className="text-teal-700" />
-              Monthly CEU Roadmap
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-              Monthly Schedule &amp; Episodes
+            <h2 className="text-[var(--text-2xl)] font-display font-bold text-[var(--color-inverse)] tracking-tight">
+              Monthly schedule &amp; episodes
             </h2>
-            <p className="text-slate-600 text-sm sm:text-base mt-2 max-w-xl">
-              Posters and syllabus are uploaded each month. Browse ongoing masterclasses, explore past
-              archives, or subscribe for calendar alerts.
+            <p className="mt-4 text-[var(--text-base)] text-[var(--color-text)] max-w-xl">
+              Posters and syllabus are uploaded each month. Browse ongoing masterclasses,
+              explore past archives, or subscribe for calendar alerts.
             </p>
           </div>
 
-          {/* Filter Pills */}
-          <div className="flex items-center p-1.5 rounded-2xl bg-white border border-slate-200 shadow-xs self-start md:self-auto">
-            {[
-              { id: 'all', label: 'All Episodes' },
-              { id: 'upcoming', label: 'Upcoming' },
-              { id: 'past', label: 'Past (Completed)' },
-            ].map((tab) => (
+          {/* Filter pills — sentence case, muted outline style */}
+          <div className="flex items-center gap-1.5 self-start md:self-auto">
+            {FILTERS.map((tab) => (
               <button
                 key={tab.id}
-                onClick={() => setFilter(tab.id as any)}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                onClick={() => setFilter(tab.id)}
+                className={`px-4 py-2 rounded-[var(--radius-md)] text-[var(--text-sm)] font-medium transition-colors focus-ring ${
                   filter === tab.id
-                    ? 'bg-teal-700 text-white shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                    ? 'bg-[var(--color-brand)] text-[var(--color-surface)] hover:bg-[var(--color-brand-hover)]'
+                    : 'border border-[var(--color-border)] text-[var(--color-text)] hover:bg-[var(--color-base)] hover:text-[var(--color-brand)]'
                 }`}
               >
                 {tab.label}
@@ -114,181 +125,214 @@ export default function ScheduleSection({ onOpenPosterModal }: Props) {
 
         {/* Schedule List */}
         <div className="space-y-6">
-          {filtered.map((event) => {
-            const isNov = event.id.includes('nov');
-            const isDec = event.id.includes('dec');
-            const isPast = event.status === 'past';
+          {loading ? (
+            <div>
+              <SkeletonRow />
+              <SkeletonRow />
+              <SkeletonRow />
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-12 text-center">
+              <p className="text-[var(--text-base)] text-[var(--color-text)]">
+                No events match this filter.
+              </p>
+            </div>
+          ) : (
+            filtered.map((event) => {
+              const isPast = event.status === 'past';
+              const isUpcoming = event.status === 'upcoming';
 
-            return (
-              <div
-                key={event.id}
-                className={`rounded-3xl bg-white border transition-all duration-300 overflow-hidden shadow-sm hover:shadow-md ${
-                  isPast
-                    ? 'border-slate-200 opacity-90'
-                    : isNov
-                    ? 'border-teal-200 ring-1 ring-teal-500/10'
-                    : 'border-rose-200 ring-1 ring-rose-500/10'
-                }`}
-              >
-                <div className="p-6 sm:p-8">
-                  <div className="grid lg:grid-cols-12 gap-6 items-center">
-                    {/* Left: Date & Episode Badge */}
-                    <div className="lg:col-span-3 flex lg:flex-col items-center lg:items-start justify-between lg:justify-center border-b lg:border-b-0 lg:border-r border-slate-100 pb-4 lg:pb-0 lg:pr-6 gap-2">
-                      <div>
-                        <div className="flex items-center gap-2 mb-1.5">
-                          {isPast ? (
-                            <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold uppercase tracking-wider flex items-center gap-1">
-                              <Lock size={11} /> Completed
+              // Varied radius by hierarchy: featured (upcoming) gets lg, others md
+              const cardRadius = isUpcoming
+                ? 'rounded-[var(--radius-lg)]'
+                : 'rounded-[var(--radius-md)]';
+
+              return (
+                <div
+                  key={event.id}
+                  className={`${cardRadius} border border-[var(--color-border)] bg-[var(--color-surface)] transition-shadow hover:shadow-[0_4px_12px_rgba(30,29,25,0.06)]`}
+                >
+                  <div className="p-6 sm:p-8">
+                    <div className="grid lg:grid-cols-12 gap-6 items-center">
+                      {/* Left: Date & Episode */}
+                      <div className="lg:col-span-3 flex lg:flex-col items-center lg:items-start justify-between lg:justify-center border-b lg:border-b-0 lg:border-r border-[var(--color-border)] pb-4 lg:pb-0 lg:pr-6 gap-2">
+                        <div>
+                          <div className="flex items-center gap-2 mb-1.5">
+                            <span
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[var(--radius-sm)] text-[var(--text-label)] font-semibold ${
+                                isUpcoming
+                                  ? 'bg-[var(--color-brand)]/10 text-[var(--color-brand)] border-[var(--color-brand)]/20'
+                                  : 'bg-[var(--color-muted)]/10 text-[var(--color-muted)] border-[var(--color-muted)]/20'
+                              }`}
+                            >
+                              <span
+                                className="w-1.5 h-1.5 rounded-full"
+                                aria-hidden="true"
+                                style={{
+                                  backgroundColor:
+                                    isUpcoming ? 'var(--color-brand)' : 'var(--color-muted)',
+                                }}
+                              />
+                              {isUpcoming ? 'Upcoming' : 'Past'}
                             </span>
-                          ) : (
-                            <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold uppercase tracking-wider flex items-center gap-1">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
-                              Active / Upcoming
+                            <span className="text-xs font-semibold text-[var(--color-muted)]">
+                              Ep. {event.episode}
+                            </span>
+                          </div>
+                          <div className="text-xl sm:text-2xl font-display font-bold text-[var(--color-inverse)] leading-none">
+                            {event.month} {event.year}
+                          </div>
+                        </div>
+
+                        <div className="text-xs text-[var(--color-muted)] space-y-1">
+                          <div className="flex items-center gap-1.5">
+                            <Clock size={ICON_SIZE} className="text-[var(--color-muted)]" />
+                            <span>{event.time}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <Video size={ICON_SIZE} className="text-[var(--color-muted)]" />
+                            <span>{event.platform}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Middle: Content & Presenter */}
+                      <div className="lg:col-span-6">
+                        <h3 className="text-[var(--text-lg)] font-display font-bold text-[var(--color-inverse)] tracking-tight leading-snug mb-2">
+                          {event.title}
+                        </h3>
+
+                        <div className="flex items-center gap-2 text-[var(--text-sm)] text-[var(--color-text)] font-medium mb-3">
+                          <span className="text-[var(--color-brand)] font-semibold">
+                            {event.presenter.name}
+                          </span>
+                          {event.presenter.credentials && (
+                            <span className="text-[var(--text-label)] text-[var(--color-muted)]">
+                              {event.presenter.credentials}
                             </span>
                           )}
-                          <span className="text-xs font-bold text-slate-400">Ep. {event.episode}</span>
-                        </div>
-                        <div className="text-xl sm:text-2xl font-black text-slate-900">
-                          {event.month} {event.year}
-                        </div>
-                      </div>
-
-                      <div className="text-xs text-slate-500 space-y-1">
-                        <div className="flex items-center gap-1.5">
-                          <Clock size={13} className="text-teal-600" />
-                          <span>{event.time} WAT</span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <Video size={13} className="text-teal-600" />
-                          <span>{event.platform}</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Middle: Content & Presenter */}
-                    <div className="lg:col-span-6">
-                      <h3 className="text-lg sm:text-xl font-bold text-slate-900 mb-2 leading-snug">
-                        {event.title}
-                      </h3>
-
-                      <div className="flex items-center gap-2 text-sm text-slate-700 font-semibold mb-3">
-                        <span className="text-teal-800 font-bold">{event.presenter.name}</span>
-                        {event.presenter.credentials && (
-                          <span className="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-mono">
-                            {event.presenter.credentials}
-                          </span>
-                        )}
-                        {event.presenter.title && (
-                          <span className="text-xs text-slate-500 hidden sm:inline">
-                            • {event.presenter.title}
-                          </span>
-                        )}
-                      </div>
-
-                      {event.presenter.bio && (
-                        <p className="text-xs sm:text-sm text-slate-600 line-clamp-2 leading-relaxed mb-4">
-                          {event.presenter.bio}
-                        </p>
-                      )}
-
-                      {/* Highlights */}
-                      {event.highlights && (
-                        <div className="flex flex-wrap gap-1.5">
-                          {event.highlights.map((h, i) => (
-                            <span
-                              key={i}
-                              className="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700"
-                            >
-                              {h}
+                          {event.presenter.title && (
+                            <span className="text-[var(--text-xs)] text-[var(--color-muted)] hidden sm:inline">
+                              • {event.presenter.title}
                             </span>
-                          ))}
+                          )}
                         </div>
-                      )}
-                    </div>
 
-                    {/* Right: Actions & Fees */}
-                    <div className="lg:col-span-3 flex flex-col justify-between items-stretch lg:items-end gap-3 pt-4 lg:pt-0 border-t lg:border-t-0 border-slate-100">
-                      {/* Price Tag */}
-                      <div className="text-left lg:text-right bg-slate-50 rounded-xl p-3 border border-slate-100 w-full">
-                        <div className="text-[10px] uppercase font-bold text-teal-800 tracking-wider">
-                          Participation: FREE
-                        </div>
-                        <div className="text-xs font-semibold text-slate-700 mt-0.5">
-                          CEU Cert: <span className="font-bold text-slate-900">{event.certification.nigeriaPrice}</span>{' '}
-                          / <span className="font-bold text-slate-900">{event.certification.internationalPrice}</span>
-                        </div>
-                      </div>
+                        {event.presenter.bio && (
+                          <p className="text-[var(--text-sm)] text-[var(--color-text)] line-clamp-2 leading-relaxed mb-4">
+                            {event.presenter.bio}
+                          </p>
+                        )}
 
-                      {/* Action buttons */}
-                      <div className="flex flex-col sm:flex-row lg:flex-col gap-2 w-full">
-                        {!isPast ? (
-                          <a
-                            href={event.registrationLink || 'https://tinyurl.com/talkABAregForm'}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="w-full text-center py-2.5 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs uppercase tracking-wider shadow-sm transition-all flex items-center justify-center gap-1.5"
-                          >
-                            <span>Register Free</span>
-                            <ExternalLink size={13} />
-                          </a>
-                        ) : (
-                          <div className="text-center py-2 px-3 rounded-xl bg-slate-100 text-slate-500 text-xs font-medium">
-                            Session Completed
+                        {event.highlights && (
+                          <div className="flex flex-wrap gap-2">
+                            {event.highlights.map((h, i) => (
+                              <span
+                                key={i}
+                                className="text-[var(--text-xs)] font-medium px-3 py-1 rounded-[var(--radius-md)] border border-[var(--color-border)] text-[var(--color-text)]"
+                              >
+                                {h}
+                              </span>
+                            ))}
                           </div>
                         )}
+                      </div>
 
-                        <div className="flex gap-2 w-full">
-                          {event.poster && (
-                            <button
-                              onClick={() =>
-                                onOpenPosterModal?.(
-                                  event.poster!,
-                                  `${event.month} ${event.year} Official CEU Flyer`
-                                )
-                              }
-                              className="flex-1 py-2 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs flex items-center justify-center gap-1 transition-colors"
-                            >
-                              <Eye size={13} className="text-teal-600" />
-                              <span>Flyer</span>
-                            </button>
-                          )}
+                      {/* Right: Actions & Fees */}
+                      <div className="lg:col-span-3 flex flex-col justify-between items-stretch lg:items-end gap-3 pt-4 lg:pt-0 border-t lg:border-t-0 border-[var(--color-border)]">
+                        <div className="text-left lg:text-right w-full">
+                          <div className="text-[var(--text-xs)] font-semibold text-[var(--color-brand)] tracking-[0.08em]">
+                            Participation: free
+                          </div>
+                          <div className="text-[var(--text-sm)] font-semibold text-[var(--color-text)] mt-0.5">
+                            CEU cert:{' '}
+                            <span className="text-[var(--color-inverse)]">{event.certification.nigeriaPrice}</span>{' '}
+                            /{' '}
+                            <span className="text-[var(--color-inverse)]">{event.certification.internationalPrice}</span>
+                          </div>
+                        </div>
 
-                          {!isPast && (
+                        <div className="flex flex-col sm:flex-row lg:flex-col gap-2 w-full">
+                          {!isPast ? (
                             <a
-                              href={createGoogleCalendarLink(event)}
+                              href={event.registrationLink || 'https://tinyurl.com/talkABAregForm'}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="flex-1 py-2 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs flex items-center justify-center gap-1 transition-colors"
-                              title="Add to Google Calendar"
+                              className="w-full text-center py-3 rounded-[var(--radius-md)] bg-[var(--color-brand)] text-[var(--color-surface)] text-[var(--text-sm)] font-semibold focus-ring hover:bg-[var(--color-brand-hover)] transition-colors flex items-center justify-center gap-2"
                             >
-                              <CalendarPlus size={13} className="text-teal-600" />
-                              <span>Calendar</span>
+                              Register for this session
+                              <ExternalLink size={ICON_SIZE} />
                             </a>
+                          ) : (
+                            <div className="w-full py-3 rounded-[var(--radius-md)] border border-[var(--color-border)] text-[var(--text-sm)] text-[var(--color-muted)] font-medium text-center">
+                              Session completed
+                            </div>
                           )}
+
+                          <div className="flex gap-2 w-full">
+                            {event.poster && (
+                              <button
+                                onClick={() =>
+                                  onOpenPosterModal?.(
+                                    event.poster!,
+                                    `${event.month} ${event.year} Official CEU Flyer`
+                                  )
+                                }
+                                className="flex-1 py-3 rounded-[var(--radius-md)] border border-[var(--color-border)] text-[var(--text-sm)] font-medium text-[var(--color-text)] focus-ring hover:bg-[var(--color-base)] transition-colors flex items-center justify-center gap-2"
+                              >
+                                <Eye size={ICON_SIZE} />
+                                <span>View flyer</span>
+                              </button>
+                            )}
+
+                            {!isPast && (
+                              <a
+                                href={
+                                  `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(
+                                    `TalkABA CEU: ${event.title}`
+                                  )}&details=${encodeURIComponent(
+                                    `TalkABA with Nene and Helen\nPresenter: ${event.presenter.name} (${event.presenter.credentials})\nPlatform: ${event.platform}\nZoom: ${event.zoomLink || 'https://tinyurl.com/JoinCEUEvent'}\nPasscode: ${event.zoomPasscode || 'TalkABA'}\nRegistration: ${event.registrationLink || 'https://tinyurl.com/talkABAregForm'}`
+                                  )}&location=${encodeURIComponent('Zoom (Online)')}&dates=${event.id.includes('dec') ? '20261216T180000Z/20261216T200000Z' : '20261111T180000Z/20261111T200000Z'}`
+                                }
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex-1 py-3 rounded-[var(--radius-md)] border border-[var(--color-border)] text-[var(--text-sm)] font-medium text-[var(--color-text)] focus-ring hover:bg-[var(--color-base)] transition-colors flex items-center justify-center gap-2"
+                                title="Add to Google Calendar"
+                              >
+                                <CalendarPlus size={ICON_SIZE} />
+                                <span>Add to calendar</span>
+                              </a>
+                            )}
+                          </div>
                         </div>
                       </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })
+          )}
         </div>
 
-        {/* Future Month Notice Banner */}
-        <div className="mt-8 rounded-2xl border-2 border-dashed border-teal-200 bg-teal-50/50 p-6 sm:p-8 text-center">
-          <div className="max-w-xl mx-auto">
-            <span className="text-2xl mb-2 inline-block">📅</span>
-            <h4 className="text-base sm:text-lg font-bold text-slate-900 mb-1">
-              Monthly CEU Posters &amp; Schedules Updated Every Month
+        {/* Future Month Notice Banner — no emoji */}
+        <div className="mt-12 rounded-[var(--radius-lg)] border border-[var(--color-brand)] bg-[var(--color-brand)]/10 p-8 text-left">
+          <div className="max-w-xl">
+            <h4 className="text-[var(--text-lg)] font-display font-bold text-[var(--color-inverse)] tracking-tight mb-2">
+              Monthly CEU posters &amp; schedules updated every month
             </h4>
-            <p className="text-xs sm:text-sm text-slate-600 mb-4">
+            <p className="text-[var(--text-sm)] text-[var(--color-text)] mb-4">
               Our organizers upload the official flyer and syllabus for each consecutive month as soon as
-              the episode topic is confirmed. Stay connected!
+              the episode topic is confirmed. Stay connected.
             </p>
-            <div className="inline-flex items-center gap-2 text-xs font-bold text-teal-800">
-              <span>Next up: Episode 3 (January 2027) Announcement Coming Soon</span>
-            </div>
+            {hasUpcoming ? (
+              <p className="text-[var(--text-sm)] text-[var(--color-brand)] font-semibold">
+                Next up: Episode 3 (January 2027) — announcement coming soon.
+              </p>
+            ) : (
+              <p className="text-[var(--text-sm)] text-[var(--color-brand)] font-semibold">
+                No upcoming episodes scheduled yet. Check back for the January 2027 masterclass.
+              </p>
+            )}
           </div>
         </div>
       </div>
